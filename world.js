@@ -23,9 +23,9 @@ import { noise } from './space.js';
 import { journey } from './timeline.js';
 
 const messages = [
-  [0, 'Над горизонтом замечена', 'летающая тарелка.'],
-  [5, 'На поверхность спускаются', 'трёхногие пришельцы.'],
-  [10, 'Трёхногие высаживают', 'инвазивные пальмы.'],
+  [0, 'На посадку заходят', 'трёхногие пришельцы.'],
+  [5, 'Из тарелки выходят', 'трое садовников.'],
+  [9, 'Трёхногие высаживают', 'инвазивные пальмы.'],
   [26, 'Пальмы прижились.', 'Трёхногие улетают.'],
   [30, 'На посадку заходит', 'корабль землян.'],
   [37, 'Земляне разводят', 'двухголовых жирафов.'],
@@ -124,7 +124,7 @@ function palm(x, y, size, lean, t) {
   dot(tip - 1, y - h + 1, 3);
   dot(tip + 1, y - h + 2, 2);
 }
-function alien(t, walking) {
+export function alien(t, walking) {
   for (let i = -1; i < 2; i++) {
     const p = t * 8 + i * 2,
       x = i * 6 + (walking ? sin(p) * 2 : 0),
@@ -137,6 +137,7 @@ function alien(t, walking) {
     path(leg, 3);
     rect(x - 1, y - 1, 3, 1, 2);
   }
+  rect(-1, -9, 3, 2, 1);
   stamp(-6, -18 + sin(t * 4) * 0.7, [
     '....00000....',
     '..003333300..',
@@ -148,10 +149,10 @@ function alien(t, walking) {
     '0220000000220',
     '.01222222210.',
     '..001111100..',
-    '....00000....',
+    '....01110....',
   ]);
 }
-function saucer(t) {
+export function saucer(t) {
   path([-9, -7, -13, 0, -16, 0, -13, 0, -11, -7], 2);
   path([10, -7, 14, 0, 17, 0], 3);
   oval(0, -12, 10, 9, 0);
@@ -416,7 +417,9 @@ export function makeWorld(w, h, compact) {
   const surfaces = [terrain(w, h, ground, 29), terrain(w, h, ground, 14)];
   return (time) => {
     const { phase: t } = journey(time);
-    const offset = (1 - ease(t / 3) + ease((t - 72) / 4) - ease((t - 76) / 4) + ease((t - 129) / 6)) * h * 0.27;
+    // The first horizon is already in view when the title opens. Later ones rise into frame.
+    const arrival = time < 3 ? 0 : 1 - ease(t / 3);
+    const offset = (arrival + ease((t - 72) / 4) - ease((t - 76) / 4) + ease((t - 129) / 6)) * h * 0.27;
     local(0, offset, () => {
       blit(surfaces[t >= 76 ? 1 : 0], 0, 0);
       function actor(u, draw, lift = 0, flip = false) {
@@ -427,9 +430,9 @@ export function makeWorld(w, h, compact) {
       }
       if (t < 76) {
         const trees = [
-          [-0.37, 8, 44, 1, -6],
-          [0.26, 10, 49, 1.34, 6],
-          [0.96, 11, 54, 0.96, 4],
+          [-0.37, 10, 44, 1, -6],
+          [0.26, 11, 49, 1.34, 6],
+          [0.96, 12, 54, 0.96, 4],
           [0.58, 17, 51, 0.76, -4],
         ];
         for (const [u, start, end, size, bend] of trees) {
@@ -448,14 +451,33 @@ export function makeWorld(w, h, compact) {
             });
         }
         if (t < 30) {
-          const lift = h * (1 - ease(t / 5) + ease((t - 26) / 4));
-          actor(-0.91, () => saucer(time), lift);
+          const approach = 1 - ease(t / 4.8);
+          const lift = h * (0.7 * approach + ease((t - 26) / 4));
+          const landing = -0.91;
+          const turn = compact ? ease((t - 2.3) / 2.4) : ease((t - 1.5) / 2.8);
+          actor(
+            landing + (1 - turn) * (compact ? 1.6 : 1.34),
+            () => {
+              saucer(time);
+              if (t > 3.7 && t < 5.3) {
+                const dust = (t - 3.7) / 1.6;
+                for (let i = 0; i < 16; i++) {
+                  const drift = (dust + i / 16) % 1;
+                  const x = (i % 2 ? 1 : -1) * (9 + drift * 23);
+                  dot(x, lift - sin(drift * PI) * (3 + (i % 4)), i % 3 ? 3 : 2);
+                }
+              }
+            },
+            lift,
+          );
+          // The gardener going farthest leaves first, so the three silhouettes stay distinct.
           if (t > 5 && t < 26)
             for (let j = 0; j < 3; j++) {
-              const out = ease((t - 5 - j * 0.42) / (3 + j)),
+              const out = ease((t - 5 - (2 - j) * 0.95) / (2 + j * 1.2)),
                 back = ease((t - 21 - j * 0.4) / 4);
-              const u = -0.91 + (out - back) * (0.78 + j * 0.46) + 0.028 * sin(time * 1.6 + j);
-              if (u > -0.89) actor(u, () => alien(time + j, back > 0 || out < 1));
+              if (out <= back) continue;
+              const u = landing + (out - back) * (0.78 + j * 0.46 + 0.028 * sin(time * 1.6 + j));
+              actor(u, () => alien(time + j, back > 0 || out < 1));
             }
         } else {
           const lift = h * (1 - ease((t - 30) / 6) + ease((t - 67) / 5));

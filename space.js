@@ -241,7 +241,7 @@ export function makeSpace(w, h, compact) {
   const worlds = [saturn(r, 7), basalt(R(r * 1.14))];
   const satellite = moon(R(r * 0.24), 118),
     rock = moon(R(r * 0.115), 33);
-  return (t) => {
+  return (t, starsOnly = false) => {
     rect(0, 0, w, h, 0);
     const { jump, warp } = journey(t);
     const scroll = R(t * 0.68 + jump * 96) % spread;
@@ -256,6 +256,7 @@ export function makeSpace(w, h, compact) {
       if (s.lit > 0.965) star(x, s.y, 3, flicker > 0.6 ? 2 : 1);
       else if (c > 1 || flicker > -0.84) dot(x, s.y, flicker < -0.7 ? Math.max(1, c - 1) : c);
     }
+    if (starsOnly) return;
     const cycle = (v, m) => ((v % m) + m) % m;
     blit(
       swirl,
@@ -399,7 +400,9 @@ function shuttle(t) {
 }
 function traffic(w, h, t, compact) {
   const range = w + 156;
-  const x = ((((w * (compact ? 0.56 : 0.609) + 116 - t * 5.25) % range) + range) % range) - 116;
+  // Let the first saucer clear the flight path before the freighter enters.
+  const entry = w * 0.39 * clamp(1 - t / 16);
+  const x = ((((w * (compact ? 0.56 : 0.609) + entry + 116 - t * 5.25) % range) + range) % range) - 116;
   const y =
     h * (compact ? 0.57 : 0.43) -
     clamp((300 - h) / 73) * 17 * Number(compact) +

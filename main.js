@@ -2,11 +2,13 @@ import { R, target } from './pixels.js';
 import { makeSpace } from './space.js';
 import { makeWorld, report } from './world.js';
 import { makeCockpit } from './cockpit.js';
+import { drawIntro, introCaption, introDuration } from './intro.js';
 
 const canvas = document.querySelector('canvas'),
   status = document.querySelector('output');
 const state = { drink: 1, marsh: 0, served: -10, added: -10, buttons: [] };
 let time = 0,
+  introTime = 0,
   space,
   world,
   cockpit,
@@ -62,6 +64,7 @@ function act(i) {
   cupSound(i === 2);
 }
 document.querySelectorAll('button').forEach((el, i) => {
+  el.hidden = true;
   const key = { el, hover: false, down: false, focus: false };
   state.buttons.push(key);
   el.addEventListener('pointerenter', (e) => (key.hover = e.pointerType !== 'touch'));
@@ -99,17 +102,28 @@ function resize() {
 }
 function render() {
   if (!cockpit) return;
+  const opening = introTime < introDuration;
   const lines = time < expires ? notice : report(time).lines;
-  const line = lines.join(' ');
+  const line = opening ? introCaption : lines.join(' ');
   if (status.textContent !== line) status.textContent = line;
-  space(time);
-  world(time);
-  cockpit.draw(time, lines);
+  if (!opening || introTime >= introDuration - 0.4) {
+    space(time);
+    world(time);
+    cockpit.draw(time, lines);
+  }
+  if (opening) drawIntro(canvas.width, canvas.height, introTime, space);
 }
-let last = 0;
+let last = 0,
+  started;
 function tick(now) {
+  started ??= now;
   if (now - last >= 1000 / 30 - 1) {
-    time += Math.min(0.1, (now - last) / 1000);
+    if (introTime < introDuration) {
+      introTime = (now - started) / 1000;
+      if (introTime >= introDuration) state.buttons.forEach(({ el }) => (el.hidden = false));
+    } else {
+      time += Math.min(0.1, (now - last) / 1000);
+    }
     last = now;
     render();
   }
