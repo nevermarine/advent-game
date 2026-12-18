@@ -3,9 +3,8 @@ import { text, width } from './type.js';
 import { alien, saucer } from './world.js';
 
 export const introDuration = 3;
-const title = 'ТИХАЯ ОРБИТА';
-const subtitle = 'ТРЁХНОГИЕ САДОВНИКИ';
-export const introCaption = 'Тихая орбита. Трёхногие садовники.';
+export const introCaption = 'Elite, где ничего не делаешь';
+const [title, secondLine] = introCaption.toUpperCase().split(', ');
 
 function scaled(x, y, scale, draw) {
   local(x, y, () => {
@@ -17,10 +16,10 @@ function scaled(x, y, scale, draw) {
 // A wide opening shot: the same characters and ship as in the landing, seen up close.
 export function drawIntro(w, h, t, space) {
   const cx = R(w / 2),
-    horizon = R(h * 0.785);
+    horizon = R(h * 0.83);
   const scale = F(Math.min(w / 58, h / 64));
   const shipScale = F(Math.min(w / 69, h / 95));
-  const shipY = R(h * 0.48 + 3 * sin(4 * t));
+  const shipY = R(h * 0.515 + 3 * sin(4 * t));
   const sway = R(5 * sin(t * 2));
   const open = R((ease((t - (introDuration - 0.4)) / 0.4) * h) / 2);
   ctx.save();
@@ -62,32 +61,23 @@ export function drawIntro(w, h, t, space) {
     scaled(x, y, size, () => alien(t * 0.82 + dir, true));
   }
 
-  const portrait = h > w * 1.15;
-  const titleLines = portrait ? title.split(' ') : [title];
-  const titleScale = portrait ? F(Math.min(w / 42, h / 86)) : Math.min(F(w / 81), R(h / 67));
-  titleLines.forEach((word, i) => {
-    const x = cx - R((width(word) * titleScale) / 2);
-    const y = R(h * 0.168 + (portrait ? i * 10 - 9 : -3.5) * titleScale);
-    for (const [offset, color] of [
-      [1, 1],
-      [0.5, 2],
-      [0, 3],
-    ]) {
-      scaled(x, y + offset * titleScale, titleScale, () => text(0, 0, word, color));
-    }
-  });
-  const subScale = Math.min(F(w / 143), R(h / 162));
-  const spacing = w / subScale < 158 ? 1 : 2;
-  const edge = R((width(subtitle, spacing) * subScale) / 2);
-  const baseline = R(h * 0.905);
-  scaled(cx - edge, baseline - 3 * subScale, subScale, () => text(0, 0, subtitle, 2, spacing));
-  for (const dir of [-1, 1]) {
-    const u = cx + (edge + 12) * dir;
-    rect(u - 2, baseline, 5, 1, 2);
-    rect(u, baseline - 2, 1, 5, 2);
-    dot(u, baseline, 3);
-    rect(u + dir * 6, baseline, dir * Math.min(42, cx - edge - 25), 1, 1);
+  const sky = h * 0.515 - 21 * shipScale - 3;
+  const spacing = w < 340 ? 1 : 2;
+  const lineWidth = width(secondLine, spacing);
+  const small = Math.min(F((w - 32) / lineWidth), R(h / 160));
+  const large = F(Math.min(w / 40, (sky - 7 * small) / 11));
+  const top = R((sky - 9.5 * large - 7 * small) / 2);
+  const left = cx - R((width(title, 2) * large) / 2);
+  for (const [offset, color] of [
+    [1, 1],
+    [0.5, 2],
+    [0, 3],
+  ]) {
+    scaled(left, top + offset * large, large, () => text(0, 0, title, color, 2));
   }
+  scaled(cx - (lineWidth * small) / 2, top + 9.5 * large, small, () => {
+    text(0, 0, secondLine, 2, spacing);
+  });
   if (open) {
     rect(0, F(h / 2) - open - 1, w, 1, 2);
     rect(0, F(h / 2) + open, w, 1, 2);

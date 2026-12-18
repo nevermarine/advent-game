@@ -2,6 +2,10 @@ import { dot } from './pixels.js';
 
 // A narrow, hand-set Cyrillic bitmap face. Each hex pair encodes one scanline.
 const glyphs = {
+  E: '1f10101e10101f',
+  L: '1010101010101f',
+  I: '1f04040404041f',
+  T: '1f040404040404',
   А: '0e11111f111111',
   Б: '1f10101e11111e',
   В: '1e11111e11111e',
